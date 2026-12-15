@@ -4,13 +4,19 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from model import evaluate_models_cv, fit_and_score
 
 st.set_page_config(page_title="SmartCare Health Dashboard", layout="wide")
 
 
 @st.cache_data
-def load_data(csv_path: str = "smartwatch_health_data.csv") -> pd.DataFrame:
-    df = pd.read_csv(csv_path).drop_duplicates().copy()
+def load_data(csv_path: str | None = None) -> pd.DataFrame:
+    resolved_path = (
+        Path(csv_path)
+        if csv_path is not None
+        else Path(__file__).resolve().parent / "smartwatch_health_data.csv"
+    )
+    df = pd.read_csv(resolved_path).drop_duplicates().copy()
     df["AgeGroup"] = pd.cut(
         df["Age"],
         bins=[49, 59, 69, 79],
@@ -24,22 +30,40 @@ def load_data(csv_path: str = "smartwatch_health_data.csv") -> pd.DataFrame:
     return df.sort_values("PatientID").reset_index(drop=True)
 
 
+@st.cache_data
+def get_scored_and_cv(base_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    scored_df, imp_df = fit_and_score(base_df)
+    cv_df = evaluate_models_cv(base_df, n_splits=5)
+    return scored_df, imp_df, cv_df
+
+
 df = load_data()
+scored_df, imp_df, cv_df = get_scored_and_cv(df)
 
 st.title("SmartCare Smartwatch Health Monitoring (Ages 50+)")
 st.caption("Interactive dashboard built with Python & Streamlit for MBI806B Task 1")
 
 # Sidebar interactive filters
 st.sidebar.header("Interactive Filters")
-age_options = [str(x) for x in df["AgeGroup"].dropna().unique()]
+age_options = [str(x) for x in scored_df["AgeGroup"].dropna().unique()]
 selected_ages = st.sidebar.multiselect("Age Group", age_options, default=age_options)
 selected_genders = st.sidebar.multiselect(
-    "Gender", sorted(df["Gender"].unique()), default=sorted(df["Gender"].unique())
+    "Gender",
+    sorted(scored_df["Gender"].unique()),
+    default=sorted(scored_df["Gender"].unique()),
 )
-fall_filter = st.sidebar.selectbox("Fall Alerts", ["All", "Fall Alert = 1 Only", "No Fall Alert (0)"])
+fall_filter = st.sidebar.selectbox(
+    "Fall Alerts", ["All", "Fall Alert = 1 Only", "No Fall Alert (0)"]
+)
+risk_options = [str(x) for x in scored_df["RiskTier"].dropna().unique()]
+selected_risks = st.sidebar.multiselect(
+    "Model Risk Tier", risk_options, default=risk_options
+)
 
-filtered = df[
-    df["AgeGroup"].astype(str).isin(selected_ages) & df["Gender"].isin(selected_genders)
+filtered = scored_df[
+    scored_df["AgeGroup"].astype(str).isin(selected_ages)
+    & scored_df["Gender"].isin(selected_genders)
+    & scored_df["RiskTier"].astype(str).isin(selected_risks)
 ].copy()
 if fall_filter == "Fall Alert = 1 Only":
     filtered = filtered[filtered["FallAlerts"] == 1]
@@ -49,8 +73,14 @@ elif fall_filter == "No Fall Alert (0)":
 # Top KPI row
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Patients Shown", len(filtered))
-c2.metric("Avg Weekly Health Score", f"{filtered['WeeklyHealthScore'].mean():.1f}" if len(filtered) else "N/A")
-c3.metric("Avg Daily Steps", f"{filtered['DailyStepCount'].mean():,.0f}" if len(filtered) else "N/A")
+c2.metric(
+    "Avg Weekly Health Score",
+    f"{filtered['WeeklyHealthScore'].mean():.1f}" if len(filtered) else "N/A",
+)
+c3.metric(
+    "Avg Daily Steps",
+    f"{filtered['DailyStepCount'].mean():,.0f}" if len(filtered) else "N/A",
+)
 c4.metric("Fall Alerts", int(filtered["FallAlerts"].sum()) if len(filtered) else 0)
 
 if filtered.empty:
@@ -135,6 +165,35 @@ with col_t:
         yaxis_title="Score / Index (0–100)",
     )
     st.plotly_chart(fig_line, width="stretch")
+
+# Row 3: Predictive Risk Model Section
+st.subheader("Fall-Alert Risk Model (5-Fold Stratified Out-of-Fold CV)")
+st.caption(
+    "Exploratory risk scoring on n = 50 (5 fall alerts); interpret probabilities alongside clinical review."
+)
+col_m1, col_m2 = st.columns(2)
+with col_m1:
+    fig_imp = px.bar(
+        imp_df.head(8).sort_values("Importance", ascending=True),
+        x="Importance",
+        y="Feature",
+        orientation="h",
+        title="Top Features Driving Fall-Alert Risk Score",
+    )
+    st.plotly_chart(fig_imp, width="stretch")
+
+with col_m2:
+    top_risk = filtered.sort_values("FallRiskProb", ascending=False).head(12)
+    fig_prob = px.bar(
+        top_risk,
+        x="PatientID",
+        y="FallRiskProb",
+        color="RiskTier",
+        title="Top Patients by Predicted Fall Risk Probability",
+    )
+    st.plotly_chart(fig_prob, width="stretch")
+
+st.dataframe(cv_df, width="stretch")
 
 st.subheader("Filtered Patient Records")
 st.dataframe(filtered, width="stretch")

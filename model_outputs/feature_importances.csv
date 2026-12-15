@@ -1,0 +1,12 @@
+Feature,Importance
+CalorieBurn,0.2214
+SleepQualityScore,0.1197
+Age,0.109
+DailyStepCount,0.1076
+HeartRate_Max,0.0949
+WeeklyHealthScore,0.0907
+HeartRate_Avg,0.0695
+SleepDuration_Hours,0.0591
+StressIndex,0.054
+Gender_Male,0.043
+HeartRate_Min,0.0312

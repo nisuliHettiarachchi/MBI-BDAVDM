@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+from model import fit_and_score
 
 
 def load_and_prepare(csv_path: str = "smartwatch_health_data.csv") -> pd.DataFrame:
@@ -248,6 +249,42 @@ def save_line_graphs(df: pd.DataFrame, out_dir: Path) -> None:
     plt.savefig(out_dir / "line_trends_stress_steps_falls.png", dpi=200)
     plt.close()
 
+def save_model_visualizations(scored_df: pd.DataFrame, imp_df: pd.DataFrame, out_dir: Path) -> None:
+    # 1. Feature importance bar chart
+    top_imp = imp_df.head(8).sort_values("Importance", ascending=True)
+    plt.figure(figsize=(9, 5))
+    plt.barh(top_imp["Feature"], top_imp["Importance"], color="#2b8cbe")
+    plt.title("Top Model Features for Fall-Alert Risk Scoring", fontsize=13, fontweight="bold")
+    plt.xlabel("Feature Importance (Random Forest)")
+    plt.tight_layout()
+    plt.savefig(out_dir / "model_feature_importances.png", dpi=200)
+    plt.close()
+
+    # 2. Donut chart of model-assigned Risk Tiers
+    tier_counts = scored_df["RiskTier"].value_counts().sort_index()
+    plt.figure(figsize=(6.5, 5.5))
+    plt.pie(
+        tier_counts,
+        labels=[f"{k}\n(n={v})" for k, v in tier_counts.items()],
+        autopct="%1.1f%%",
+        startangle=90,
+        pctdistance=0.76,
+        wedgeprops=dict(width=0.45, edgecolor="white", linewidth=2),
+    )
+    plt.text(0, 0, f"n={len(scored_df)}\nRisk Tiers", ha="center", va="center", fontsize=10, fontweight="bold")
+    plt.title("Cohort Distribution by Model Risk Tier", fontsize=13, fontweight="bold")
+    plt.tight_layout()
+    plt.savefig(out_dir / "donut_model_risk_tiers.png", dpi=200)
+    plt.close()
+
+
+def run_model_viz() -> None:
+    base_dir = Path(__file__).resolve().parent
+    out_dir = base_dir / "viz_outputs"
+    out_dir.mkdir(exist_ok=True)
+    df = pd.read_csv(base_dir / "smartwatch_health_data.csv").drop_duplicates().copy()
+    scored_df, imp_df = fit_and_score(df)
+    save_model_visualizations(scored_df, imp_df, out_dir)
 
 def main() -> None:
     plt.style.use("seaborn-v0_8-whitegrid")
