@@ -69,7 +69,7 @@ with col_l:
         hole=0.45,
         title="Weekly Health Score Tiers",
     )
-    st.plotly_chart(fig_donut, use_container_width=True)
+    st.plotly_chart(fig_donut, width="stretch")
 
 with col_r:
     bar_df = (
@@ -85,7 +85,7 @@ with col_r:
         barmode="group",
         title="Mean Weekly Health Score by Age Group & Gender",
     )
-    st.plotly_chart(fig_bar, use_container_width=True)
+    st.plotly_chart(fig_bar, width="stretch")
 
 # Row 2: Correlation heatmap & Line trend
 col_h, col_t = st.columns(2)
@@ -109,7 +109,7 @@ with col_h:
         zmax=0.6,
         title="Correlation Heatmap",
     )
-    st.plotly_chart(fig_heat, use_container_width=True)
+    st.plotly_chart(fig_heat, width="stretch")
 
 with col_t:
     fig_line = go.Figure()
@@ -134,7 +134,7 @@ with col_t:
         xaxis_title="PatientID",
         yaxis_title="Score / Index (0–100)",
     )
-    st.plotly_chart(fig_line, use_container_width=True)
+    st.plotly_chart(fig_line, width="stretch")
 
 st.subheader("Filtered Patient Records")
-st.dataframe(filtered, use_container_width=True)
+st.dataframe(filtered, width="stretch")
