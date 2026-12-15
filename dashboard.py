@@ -41,7 +41,9 @@ df = load_data()
 scored_df, imp_df, cv_df = get_scored_and_cv(df)
 
 st.title("SmartCare Smartwatch Health Monitoring (Ages 50+)")
-st.caption("Interactive dashboard built with Python & Streamlit for MBI806B Assessment 2")
+st.caption("Interactive dashboard built with Python & Streamlit")
+st.caption("Nisuli Hettiarachchi | 270822519")
+st.caption("MBI806B Assessment 2")
 
 # Sidebar interactive filters
 st.sidebar.header("Interactive Filters")
