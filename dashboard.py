@@ -40,7 +40,7 @@ def get_scored_and_cv(base_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
 df = load_data()
 scored_df, imp_df, cv_df = get_scored_and_cv(df)
 
-st.title("SmartCare Smartwatch Health Monitoring (Ages 50+)")
+st.title("SmartCare Health Monitoring")
 st.caption("Interactive dashboard built with Python & Streamlit")
 st.caption("Nisuli Hettiarachchi | 270822519")
 st.caption("MBI806B Assessment 2")
