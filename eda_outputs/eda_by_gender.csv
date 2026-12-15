@@ -1,0 +1,3 @@
+Gender,Age,DailyStepCount,SleepDuration_Hours,SleepQualityScore,StressIndex,WeeklyHealthScore,FallAlerts
+Female,66.7,6942.9,7.04,72.1,59.43,79.4,0.03
+Male,67.85,8291.3,6.72,71.65,60.3,75.6,0.2
